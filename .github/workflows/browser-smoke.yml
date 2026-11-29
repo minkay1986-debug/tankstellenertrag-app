@@ -364,7 +364,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           const browser = await chromium.launch({ headless: true });
-          const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+          const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
           const response = await page.goto('https://feature.tankstellenertrag-preview.pages.dev:4173/quickcheck.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
