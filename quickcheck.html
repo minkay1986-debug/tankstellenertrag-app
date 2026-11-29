@@ -75,11 +75,6 @@
         <div class="labels"><span>Netto-Umsatz</span><span>nach Wareneinsatz</span><span>nach Schwund</span><span>nach Abschriften</span><span>nach sonst. Verlusten</span><span>verbleibend</span></div>
         <div class="chartNote">Der verbleibende Wert ist ein vereinfachter Ertrag, kein Gewinn. Personal, Miete, Energie, Gebühren und weitere Betriebskosten sind nicht enthalten. Verluste nur separat abziehen, wenn sie nicht bereits im Wareneinsatz bzw. in der Ergebnisbasis berücksichtigt sind. Lagerbestand wird separat als Kapitalbindung betrachtet.</div>
       </div>
-      <div class="register-cta">
-        <div><strong>Ein Monat zeigt einen Ausschnitt. Mehrere Monate zeigen die Entwicklung.</strong><p>Im Kundenbereich können Sie Monatswerte vergleichen und erkennen, ob Schwund, Rohertrag und Lagerquote besser oder schlechter werden.</p></div>
-        <a href="./?signup=1">Monatsvergleich im Kundenbereich <span aria-hidden="true">→</span></a>
-      </div>
-
       <section class="quick-diagnosis" aria-live="polite" aria-label="Automatische Betriebsdiagnose">
         <div class="diag-top"><h3>Ihre automatische Betriebsdiagnose</h3><span class="diag-status" id="diagStatus">Wird ausgewertet</span></div>
         <p id="diagSummary">Die eingegebenen Werte werden zu einer kurzen Einschätzung zusammengeführt.</p>
@@ -97,6 +92,11 @@
         </div>
         <p class="sim-disclaimer">Rechenbeispiel auf Basis Ihrer Eingaben – keine Prognose und keine garantierte Einsparung. Voraussetzung ist, dass die Verluste tatsächlich in dieser Höhe reduziert werden.</p>
       </section>
+      <div class="register-cta">
+        <div><strong>Ein Monat zeigt einen Ausschnitt. Mehrere Monate zeigen die Entwicklung.</strong><p>Im Kundenbereich können Sie Monatswerte vergleichen und erkennen, ob Schwund, Rohertrag und Lagerquote besser oder schlechter werden.</p></div>
+        <a href="./?signup=1">Monatsvergleich im Kundenbereich <span aria-hidden="true">→</span></a>
+      </div>
+
       <div class="insights">
         <article class="insight"><div class="panelHead"><h4 id="shrinkHeading">Schwund prüfen</h4><span class="tag" id="shrinkTag">Prüffeld</span></div><strong id="shrinkPct">0,8 %</strong><p id="shrinkText">Schwund im Verhältnis zum Shop-Umsatz. Besonders die Entwicklung über mehrere Monate ist interessant.</p></article>
         <article class="insight"><div class="panelHead"><h4 id="stockHeading">Lagerbestand beobachten</h4><span class="tag" id="stockTag">Kapitalbindung</span></div><strong id="stockPct">20,0 %</strong><p id="stockText">Der Lagerbestand wird im Verhältnis zum Monatsumsatz betrachtet. Prüfen Sie Drehung, Sortiment und Bestellmengen.</p></article>
@@ -161,7 +161,7 @@
     else if(stockRate>30){diagFocusTitle.textContent='Lagerbestand und Warenrotation prüfen';diagFocusText.textContent='Die Lagerquote liegt über 30 %. Prüfen Sie Bestellmengen, langsam drehende Artikel und Lieferintervalle. Die Quote allein beweist keinen Überbestand.';}
     else{diagFocusTitle.textContent='Entwicklung im Monatsvergleich beobachten';diagFocusText.textContent='Ein einzelner Monat zeigt nur eine Momentaufnahme. Vergleichen Sie Schwund, Abschriften und Lagerbestand über mehrere Monate.';}
   }
-  lossReduction.addEventListener('input',()=>updateQuickInsights(num('rev'),num('ek'),num('shrink'),num('writeoff'),num('other'),num('stock'),num('rev')-num('ek'),num('shrink')+num('writeoff')+num('other')));
+  lossReduction.oninput=()=>updateQuickInsights(num('rev'),num('ek'),num('shrink'),num('writeoff'),num('other'),num('stock'),num('rev')-num('ek'),num('shrink')+num('writeoff')+num('other')));
 
   updateQuickInsights(rev,ek,shrink,writeoff,other,stock,gross,loss);
   const vals=[rev,gross,gross-shrink,gross-shrink-writeoff,gross-shrink-writeoff-other,remain];
