@@ -421,7 +421,7 @@ jobs:
           for (const [key, expected] of Object.entries({ gross: '30.000 €', loss: '5.000 €', remain: '25.000 €', rate: '5,0 %', shrinkPct: '2,5 %', stockPct: '35,0 %' })) {
             if (normalize(changed[key]) !== expected) throw new Error('Changed-input calculation mismatch for ' + key + ': ' + changed[key] + ' expected ' + expected);
           }
-          if (!changed.diagnosis.includes('5.000 €') || !changed.focusTitle.includes('Schwund') || !changed.status.includes('Prüfpotenzial')) throw new Error('Diagnosis/priority did not react to six changed inputs: ' + JSON.stringify(changed));
+          if (!normalize(changed.diagnosis).includes('5.000 €') || !changed.focusTitle.includes('Schwund') || !changed.status.includes('Prüfpotenzial')) throw new Error('Diagnosis/priority did not react to six changed inputs: ' + JSON.stringify(changed));
           const chartBefore = changed.chart;
           await setValue('writeoff', 6000);
           changed = await read();
