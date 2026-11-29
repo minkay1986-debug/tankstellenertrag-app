@@ -369,6 +369,46 @@ jobs:
           page.on('pageerror', error => errors.push(error.stack || error.message));
           const response = await page.goto('https://feature.tankstellenertrag-preview.pages.dev:4173/quickcheck.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
           if (!response || !response.ok()) throw new Error('quickcheck.html returned HTTP ' + (response?.status() ?? 'no response'));
+
+          // Dedicated visual regression for the three static feature-preview cards.
+          const previewAudit = async (width, height, screenshot) => {
+            await page.setViewportSize({ width, height });
+            const audit = await page.evaluate(() => {
+              const section = document.querySelector('.feature-preview');
+              const cards = [...document.querySelectorAll('.feature-preview .preview-card')];
+              const expected = ['Preissimulator', 'Wetter-Einflüsse', 'Ertragsanalyse'];
+              const labels = cards.map(card => card.querySelector('.preview-kicker')?.textContent.trim() ?? '');
+              const sectionRect = section?.getBoundingClientRect();
+              const cardRects = cards.map(card => {
+                const r = card.getBoundingClientRect();
+                return { left: r.left, right: r.right, width: r.width, height: r.height };
+              });
+              return {
+                sectionFound: Boolean(section),
+                sectionVisible: Boolean(section && sectionRect.width > 0 && sectionRect.height > 0),
+                labels,
+                expected,
+                cardCount: cards.length,
+                documentWidth: document.documentElement.scrollWidth,
+                viewportWidth: window.innerWidth,
+                cardRects,
+                disclaimerVisible: Boolean(document.querySelector('.feature-preview .preview-disclaimer'))
+              };
+            });
+            if (!audit.sectionFound || !audit.sectionVisible) throw new Error('Feature preview section missing or invisible: ' + JSON.stringify(audit));
+            if (audit.cardCount !== 3 || audit.labels.join('|') !== audit.expected.join('|')) throw new Error('Feature preview cards/labels mismatch: ' + JSON.stringify(audit));
+            if (!audit.disclaimerVisible) throw new Error('Feature preview example-data disclaimer missing');
+            if (audit.documentWidth > audit.viewportWidth) throw new Error('Horizontal page overflow at ' + width + 'px: ' + JSON.stringify(audit));
+            if (audit.cardRects.some(r => r.left < -1 || r.right > audit.viewportWidth + 1 || r.width < 200 || r.height < 80)) {
+              throw new Error('Feature preview card outside viewport or collapsed at ' + width + 'px: ' + JSON.stringify(audit));
+            }
+            if (screenshot) await page.screenshot({ path: screenshot, fullPage: true });
+            return audit;
+          };
+          const desktopPreviewAudit = await previewAudit(1365, 900, 'quickcheck-preview-desktop.png');
+          const mobilePreviewAudit = await previewAudit(390, 844, 'quickcheck-preview-mobile.png');
+          console.log(JSON.stringify({ featurePreviewDesktop: desktopPreviewAudit, featurePreviewMobile: mobilePreviewAudit }, null, 2));
+
           const initial = await page.evaluate(() => ({
             gross: document.querySelector('#gross')?.innerText,
             loss: document.querySelector('#loss')?.innerText,
@@ -463,5 +503,7 @@ jobs:
           path: |
             ocean-glass-desktop.png
             ocean-glass-mobile.png
+            quickcheck-preview-desktop.png
+            quickcheck-preview-mobile.png
           if-no-files-found: warn
           retention-days: 7
