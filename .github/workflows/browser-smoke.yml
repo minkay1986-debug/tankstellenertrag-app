@@ -382,7 +382,7 @@ jobs:
             if (initial[key] !== expected) throw new Error('Unexpected QuickCheck initial ' + key + ': ' + initial[key] + ' (expected ' + expected + ')');
           }
           if (!initial.diagnosis.includes('1.800 €')) throw new Error('Automatic diagnosis did not use the entered losses: ' + initial.diagnosis);
-          await page.locator('#lossReduction').fill('50');
+          await page.locator('#lossReduction').evaluate(el => { el.value = '50'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           const simulated = await page.evaluate(() => ({
             percent: document.querySelector('#simPercent')?.innerText,
             monthly: document.querySelector('#simMonthly')?.innerText,
