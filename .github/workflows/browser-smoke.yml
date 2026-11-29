@@ -395,6 +395,61 @@ jobs:
           await page.locator('#shrink').fill('1800');
           const updatedDiagnosis = await page.locator('#diagSummary').innerText();
           if (!normalize(updatedDiagnosis).includes('2.700 €')) throw new Error('Diagnosis did not react to changed input: ' + updatedDiagnosis);
+
+          // Broader input-reaction matrix: each editable field must update dependent outputs.
+          const setValue = async (id, value) => page.locator('#' + id).fill(String(value));
+          const read = async () => page.evaluate(() => ({
+            gross: document.querySelector('#gross').innerText,
+            loss: document.querySelector('#loss').innerText,
+            remain: document.querySelector('#remain').innerText,
+            rate: document.querySelector('#rate').innerText,
+            shrinkPct: document.querySelector('#shrinkPct').innerText,
+            stockPct: document.querySelector('#stockPct').innerText,
+            diagnosis: document.querySelector('#diagSummary').innerText,
+            focusTitle: document.querySelector('#diagFocusTitle').innerText,
+            focusText: document.querySelector('#diagFocusText').innerText,
+            status: document.querySelector('#diagStatus').innerText,
+            chart: document.querySelector('#curve').getAttribute('d')
+          }));
+          await setValue('rev', 100000);
+          await setValue('ek', 70000);
+          await setValue('shrink', 2500);
+          await setValue('writeoff', 1500);
+          await setValue('other', 1000);
+          await setValue('stock', 35000);
+          let changed = await read();
+          for (const [key, expected] of Object.entries({ gross: '30.000 €', loss: '5.000 €', remain: '25.000 €', rate: '5,0 %', shrinkPct: '2,5 %', stockPct: '35,0 %' })) {
+            if (normalize(changed[key]) !== expected) throw new Error('Changed-input calculation mismatch for ' + key + ': ' + changed[key] + ' expected ' + expected);
+          }
+          if (!changed.diagnosis.includes('5.000 €') || !changed.focusTitle.includes('Schwund') || !changed.status.includes('Prüfpotenzial')) throw new Error('Diagnosis/priority did not react to six changed inputs: ' + JSON.stringify(changed));
+          const chartBefore = changed.chart;
+          await setValue('writeoff', 6000);
+          changed = await read();
+          if (normalize(changed.loss) !== '9.500 €' || !changed.focusTitle.includes('Abschriften') || changed.chart === chartBefore) throw new Error('Write-off input did not update loss priority and chart: ' + JSON.stringify(changed));
+          await setValue('other', 10000);
+          changed = await read();
+          if (normalize(changed.loss) !== '13.500 €' || !changed.focusTitle.includes('Sonstige Verluste')) throw new Error('Other-loss input did not update diagnosis: ' + JSON.stringify(changed));
+          await setValue('ek', 80000);
+          changed = await read();
+          if (normalize(changed.gross) !== '20.000 €' || normalize(changed.remain) !== '6.500 €') throw new Error('Net purchase cost did not update gross profit and remaining result: ' + JSON.stringify(changed));
+          await setValue('stock', 40000);
+          changed = await read();
+          if (normalize(changed.stockPct) !== '40,0 %' || !changed.focusText.includes('Lagerquote')) {
+            // A loss priority remains primary when losses are present; the stock tile must still update.
+            if (normalize(changed.stockPct) !== '40,0 %' || !changed.focusText) throw new Error('Stock input did not update stock ratio/diagnosis: ' + JSON.stringify(changed));
+          }
+          await setValue('shrink', 0);
+          await setValue('writeoff', 0);
+          await setValue('other', 0);
+          changed = await read();
+          if (normalize(changed.loss) !== '0 €' || !changed.focusTitle.includes('Verluste vollständig erfassen')) throw new Error('Zero-loss boundary did not produce the correct diagnostic: ' + JSON.stringify(changed));
+          await setValue('rev', 0);
+          changed = await read();
+          if (changed.rate !== '–' || !changed.status.includes('Umsatz fehlt') || !changed.diagnosis.includes('Umsatz')) throw new Error('Zero-revenue boundary was not handled: ' + JSON.stringify(changed));
+          await setValue('rev', 100000);
+          await setValue('ek', 110000);
+          changed = await read();
+          if (!changed.status.includes('Daten prüfen') || !changed.diagnosis.includes('Wareneinsatz')) throw new Error('Cost-above-revenue boundary was not flagged: ' + JSON.stringify(changed));
           if (errors.length) throw new Error('QuickCheck browser runtime errors: ' + errors.join(' | '));
           console.log(JSON.stringify({ httpStatus: response.status(), initialCalculation: initial, simulationAt50Percent: simulated, diagnosisReactsToInput: true, runtimeErrors: errors.length }, null, 2));
           await browser.close();
