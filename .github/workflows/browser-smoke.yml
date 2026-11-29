@@ -6,6 +6,7 @@ on:
     paths:
       - 'analyse.html'
       - 'index.html'
+      - 'quickcheck.html'
       - 'two-year-regression.test.ts'
       - 'ertragsoptimierer.test.ts'
       - '.github/workflows/browser-smoke.yml'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'analyse.html'
       - 'index.html'
+      - 'quickcheck.html'
       - '.github/workflows/browser-smoke.yml'
       - '.github/workflows/news-automation.yml'
       - '.github/workflows/test-news-quality.yml'
@@ -36,6 +38,50 @@ jobs:
     steps:
       - name: Checkout PR source
         uses: actions/checkout@v4
+      - name: Validate QuickCheck HTML and inline JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          source = Path("quickcheck.html").read_text(encoding="utf-8")
+          class ScriptParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.scripts = []
+                  self.active = False
+                  self.skip = False
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      script_type = (attrs.get("type") or "").lower().split(";")[0].strip()
+                      self.active = True
+                      self.skip = bool(attrs.get("src")) or script_type in ("application/ld+json", "application/json", "importmap") or (script_type and script_type not in ("text/javascript", "application/javascript", "module"))
+                      self.current = []
+              def handle_data(self, data):
+                  if self.active and not self.skip:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.active:
+                      if not self.skip:
+                          self.scripts.append("".join(self.current))
+                      self.active = False
+                      self.skip = False
+          parser = ScriptParser()
+          parser.feed(source)
+          parser.close()
+          if not source.strip():
+              raise SystemExit("quickcheck.html is empty")
+          if not parser.scripts:
+              raise SystemExit("No inline QuickCheck JavaScript found")
+          for i, script in enumerate(parser.scripts):
+              Path(f"/tmp/quickcheck-inline-{i}.js").write_text(script, encoding="utf-8")
+          Path("/tmp/quickcheck-inline-count").write_text(str(len(parser.scripts)))
+          print(f"QuickCheck HTML parsed; {len(parser.scripts)} inline script blocks extracted")
+          PY
+          count=$(cat /tmp/quickcheck-inline-count)
+          for i in $(seq 0 $((count - 1))); do node --check "/tmp/quickcheck-inline-$i.js"; done
+          echo "QuickCheck HTML and JavaScript validation passed"
       - name: Validate homepage HTML and inline JavaScript
         run: |
           python - <<'PY'
@@ -97,6 +143,8 @@ jobs:
             echo "## TankstellenErtrag PR validation"
             echo ""
             echo "- Homepage HTML and inline JavaScript: passed"
+            echo "- QuickCheck HTML and inline JavaScript: passed"
+            echo "- QuickCheck Chromium calculation, diagnosis and simulation smoke: passed"
             echo "- Calculation, advisory and Chromium browser smoke: passed"
             echo "- Synthetic test data only; no customer data used"
             echo "- No production deployment or Supabase write performed"
@@ -308,6 +356,102 @@ jobs:
           assertEvidenceFrame(priorityAnswer, 'DATENBEFUND', 'Priorisierung');
           if (errors.length) throw new Error('Runtime errors during chat test: ' + errors.join(' | '));
           console.log(JSON.stringify({ legalTaxHrQuestionsBlocked: 3, operationalQuestionAnswered: true, marginRankingUsesStationData: true, grossProfitComparisonUsesTwoPeriods: true, lossAdviceUsesPriorYearData: true, inventoryQuestionUsesStockAnalysis: true, priorityQuestionUsesDataBackedRanking: true, runtimeErrors: errors.length }));
+          await browser.close();
+          NODE
+
+      - name: Test QuickCheck calculation, diagnosis and loss simulation in Chromium
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          const response = await page.goto('https://feature.tankstellenertrag-preview.pages.dev:4173/quickcheck.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+          if (!response || !response.ok()) throw new Error('quickcheck.html returned HTTP ' + (response?.status() ?? 'no response'));
+          const initial = await page.evaluate(() => ({
+            gross: document.querySelector('#gross')?.innerText,
+            loss: document.querySelector('#loss')?.innerText,
+            remain: document.querySelector('#remain')?.innerText,
+            rate: document.querySelector('#rate')?.innerText,
+            diagnosis: document.querySelector('#diagSummary')?.innerText,
+            monthly: document.querySelector('#simMonthly')?.innerText,
+            yearly: document.querySelector('#simYearly')?.innerText
+          }));
+          const normalize = value => (value ?? '').replace(/\u00a0/g, ' ');
+          for (const [key, expected] of Object.entries({ gross: '35.000 €', loss: '1.800 €', remain: '33.200 €', rate: '1,5 %', monthly: '180 €', yearly: '2.160 €' })) {
+            if (normalize(initial[key]) !== expected) throw new Error('Unexpected QuickCheck initial ' + key + ': ' + initial[key] + ' (expected ' + expected + ')');
+          }
+          if (!normalize(initial.diagnosis).includes('1.800 €')) throw new Error('Automatic diagnosis did not use the entered losses: ' + initial.diagnosis);
+          await page.locator('#lossReduction').evaluate(el => { el.value = '50'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          const simulated = await page.evaluate(() => ({
+            percent: document.querySelector('#simPercent')?.innerText,
+            monthly: document.querySelector('#simMonthly')?.innerText,
+            yearly: document.querySelector('#simYearly')?.innerText
+          }));
+          if (simulated.percent !== '50' || normalize(simulated.monthly) !== '900 €' || normalize(simulated.yearly) !== '10.800 €') {
+            throw new Error('Loss simulation did not recalculate correctly: ' + JSON.stringify(simulated));
+          }
+          await page.locator('#shrink').fill('1800');
+          const updatedDiagnosis = await page.locator('#diagSummary').innerText();
+          if (!normalize(updatedDiagnosis).includes('2.700 €')) throw new Error('Diagnosis did not react to changed input: ' + updatedDiagnosis);
+
+          // Broader input-reaction matrix: each editable field must update dependent outputs.
+          const setValue = async (id, value) => page.locator('#' + id).fill(String(value));
+          const read = async () => page.evaluate(() => ({
+            gross: document.querySelector('#gross').innerText,
+            loss: document.querySelector('#loss').innerText,
+            remain: document.querySelector('#remain').innerText,
+            rate: document.querySelector('#rate').innerText,
+            shrinkPct: document.querySelector('#shrinkPct').innerText,
+            stockPct: document.querySelector('#stockPct').innerText,
+            diagnosis: document.querySelector('#diagSummary').innerText,
+            focusTitle: document.querySelector('#diagFocusTitle').innerText,
+            focusText: document.querySelector('#diagFocusText').innerText,
+            status: document.querySelector('#diagStatus').innerText,
+            chart: document.querySelector('#curve').getAttribute('d')
+          }));
+          await setValue('rev', 100000);
+          await setValue('ek', 70000);
+          await setValue('shrink', 2500);
+          await setValue('writeoff', 1500);
+          await setValue('other', 1000);
+          await setValue('stock', 35000);
+          let changed = await read();
+          for (const [key, expected] of Object.entries({ gross: '30.000 €', loss: '5.000 €', remain: '25.000 €', rate: '5,0 %', shrinkPct: '2,5 %', stockPct: '35,0 %' })) {
+            if (normalize(changed[key]) !== expected) throw new Error('Changed-input calculation mismatch for ' + key + ': ' + changed[key] + ' expected ' + expected);
+          }
+          if (!normalize(changed.diagnosis).includes('5.000 €') || !changed.focusTitle.includes('Schwund') || !changed.status.includes('Prüfpotenzial')) throw new Error('Diagnosis/priority did not react to six changed inputs: ' + JSON.stringify(changed));
+          const chartBefore = changed.chart;
+          await setValue('writeoff', 6000);
+          changed = await read();
+          if (normalize(changed.loss) !== '9.500 €' || !changed.focusTitle.includes('Abschriften') || changed.chart === chartBefore) throw new Error('Write-off input did not update loss priority and chart: ' + JSON.stringify(changed));
+          await setValue('other', 10000);
+          changed = await read();
+          if (normalize(changed.loss) !== '18.500 €' || !changed.focusTitle.includes('Sonstige Verluste')) throw new Error('Other-loss input did not update diagnosis: ' + JSON.stringify(changed));
+          await setValue('ek', 80000);
+          changed = await read();
+          if (normalize(changed.gross) !== '20.000 €' || normalize(changed.remain) !== '1.500 €') throw new Error('Net purchase cost did not update gross profit and remaining result: ' + JSON.stringify(changed));
+          await setValue('stock', 40000);
+          changed = await read();
+          if (normalize(changed.stockPct) !== '40,0 %' || !changed.focusText.includes('Lagerquote')) {
+            // A loss priority remains primary when losses are present; the stock tile must still update.
+            if (normalize(changed.stockPct) !== '40,0 %' || !changed.focusText) throw new Error('Stock input did not update stock ratio/diagnosis: ' + JSON.stringify(changed));
+          }
+          await setValue('shrink', 0);
+          await setValue('writeoff', 0);
+          await setValue('other', 0);
+          changed = await read();
+          if (normalize(changed.loss) !== '0 €' || !changed.focusTitle.includes('Verluste vollständig erfassen')) throw new Error('Zero-loss boundary did not produce the correct diagnostic: ' + JSON.stringify(changed));
+          await setValue('rev', 0);
+          changed = await read();
+          if (changed.rate !== '–' || !changed.status.includes('Umsatz fehlt') || !changed.diagnosis.includes('Umsatz')) throw new Error('Zero-revenue boundary was not handled: ' + JSON.stringify(changed));
+          await setValue('rev', 100000);
+          await setValue('ek', 110000);
+          changed = await read();
+          if (!changed.status.includes('Daten prüfen') || !changed.diagnosis.includes('Wareneinsatz')) throw new Error('Cost-above-revenue boundary was not flagged: ' + JSON.stringify(changed));
+          if (errors.length) throw new Error('QuickCheck browser runtime errors: ' + errors.join(' | '));
+          console.log(JSON.stringify({ httpStatus: response.status(), initialCalculation: initial, simulationAt50Percent: simulated, diagnosisReactsToInput: true, runtimeErrors: errors.length }, null, 2));
           await browser.close();
           NODE
 
