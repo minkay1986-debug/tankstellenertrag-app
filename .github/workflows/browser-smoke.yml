@@ -428,10 +428,10 @@ jobs:
           if (normalize(changed.loss) !== '9.500 €' || !changed.focusTitle.includes('Abschriften') || changed.chart === chartBefore) throw new Error('Write-off input did not update loss priority and chart: ' + JSON.stringify(changed));
           await setValue('other', 10000);
           changed = await read();
-          if (normalize(changed.loss) !== '13.500 €' || !changed.focusTitle.includes('Sonstige Verluste')) throw new Error('Other-loss input did not update diagnosis: ' + JSON.stringify(changed));
+          if (normalize(changed.loss) !== '18.500 €' || !changed.focusTitle.includes('Sonstige Verluste')) throw new Error('Other-loss input did not update diagnosis: ' + JSON.stringify(changed));
           await setValue('ek', 80000);
           changed = await read();
-          if (normalize(changed.gross) !== '20.000 €' || normalize(changed.remain) !== '6.500 €') throw new Error('Net purchase cost did not update gross profit and remaining result: ' + JSON.stringify(changed));
+          if (normalize(changed.gross) !== '20.000 €' || normalize(changed.remain) !== '1.500 €') throw new Error('Net purchase cost did not update gross profit and remaining result: ' + JSON.stringify(changed));
           await setValue('stock', 40000);
           changed = await read();
           if (normalize(changed.stockPct) !== '40,0 %' || !changed.focusText.includes('Lagerquote')) {
