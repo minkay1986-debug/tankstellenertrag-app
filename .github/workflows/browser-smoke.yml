@@ -378,7 +378,7 @@ jobs:
             monthly: document.querySelector('#simMonthly')?.innerText,
             yearly: document.querySelector('#simYearly')?.innerText
           }));
-          const normalize = value => (value ?? '').replace(/\\u00a0/g, ' ');
+          const normalize = value => (value ?? '').replace(/\u00a0/g, ' ');
           for (const [key, expected] of Object.entries({ gross: '35.000 €', loss: '1.800 €', remain: '33.200 €', rate: '1,5 %', monthly: '180 €', yearly: '2.160 €' })) {
             if (normalize(initial[key]) !== expected) throw new Error('Unexpected QuickCheck initial ' + key + ': ' + initial[key] + ' (expected ' + expected + ')');
           }
