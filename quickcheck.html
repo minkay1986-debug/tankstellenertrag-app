@@ -31,6 +31,46 @@
 .register-cta{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0 16px;padding:18px 20px;border:1px solid rgba(111,218,255,.55);border-radius:15px;background:linear-gradient(110deg,rgba(10,68,105,.78),rgba(13,36,64,.92));box-shadow:inset 0 1px 0 rgba(225,247,255,.1),0 8px 28px rgba(0,0,0,.14)}
 .register-cta strong{display:block;color:#f5fbff;font-size:16px;line-height:1.3}.register-cta p{margin:5px 0 0;color:#c5dced;font-size:13px;line-height:1.45}.register-cta a{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:12px 16px;border-radius:10px;background:#22c9ff;color:#062238;text-decoration:none;font-weight:900;font-size:13px;box-shadow:0 4px 18px rgba(34,201,255,.18)}.register-cta a:hover{background:#83e5ff}
 @media(max-width:650px){.register-cta{align-items:stretch;flex-direction:column;padding:16px}.register-cta a{width:100%;box-sizing:border-box}.actions{justify-content:flex-start}}
+
+/* Rein visuelle Feature-Vorschauen – keine Berechnungs- oder Eingabelogik. */
+.feature-preview{margin-top:22px;padding:22px;border:1px solid rgba(83,151,190,.38);border-radius:22px;background:linear-gradient(145deg,rgba(9,31,51,.78),rgba(5,19,33,.9));box-shadow:0 16px 42px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.04)}
+.feature-preview-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:16px}
+.feature-preview-head h2{margin:0;font-size:clamp(20px,2.5vw,25px);letter-spacing:-.03em}
+.feature-preview-head p{margin:6px 0 0;color:#b8c8d9;font-size:13px;line-height:1.5}
+.preview-label{flex:0 0 auto;border:1px solid rgba(255,148,31,.42);border-radius:999px;padding:6px 10px;color:#ffbd79;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.feature-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.preview-card{min-width:0;padding:17px;border:1px solid rgba(71,139,179,.4);border-radius:17px;background:linear-gradient(150deg,rgba(16,53,81,.78),rgba(5,24,42,.92));box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.preview-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}
+.preview-icon{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:rgba(255,148,31,.13);color:#ffad4d;font-size:19px}
+.preview-kicker{color:#ffad4d;font-size:10px;font-weight:850;letter-spacing:.11em;text-transform:uppercase}
+.preview-card h3{margin:0 0 7px;font-size:17px;letter-spacing:-.02em}
+.preview-card>p{min-height:58px;margin:0;color:#b8c8d9;font-size:12px;line-height:1.55}
+.preview-visual{margin-top:15px;padding:13px;border:1px solid rgba(100,165,201,.2);border-radius:13px;background:rgba(2,16,29,.48)}
+.preview-visual-caption{display:flex;justify-content:space-between;gap:8px;color:#9fb6ca;font-size:10px}
+.preview-price{display:flex;align-items:baseline;gap:7px;margin:8px 0 9px}
+.preview-price strong{color:#ffad4d;font-size:26px;letter-spacing:-.04em}
+.preview-price span{color:#9fb6ca;font-size:10px}
+.preview-track{height:7px;border-radius:99px;background:#27445a;position:relative;overflow:visible;margin:12px 2px 7px}
+.preview-track:before{content:"";display:block;width:63%;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff941f,#ffc16d)}
+.preview-track:after{content:"";position:absolute;left:63%;top:50%;width:13px;height:13px;border:3px solid #ffb45c;border-radius:50%;background:#09243b;transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(255,148,31,.12)}
+.preview-scale{display:flex;justify-content:space-between;color:#819bb1;font-size:9px}
+.preview-weather-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.preview-weather-day{padding:8px 5px;text-align:center;border-radius:10px;background:rgba(25,61,87,.55);color:#dce8f1}
+.preview-weather-day b{display:block;font-size:10px;color:#a9c0d3}
+.preview-weather-day strong{display:block;margin:5px 0;font-size:18px}
+.preview-weather-day small{font-size:10px;color:#9fb6ca}
+.preview-weather-note{margin-top:9px;color:#9fb6ca;font-size:10px;line-height:1.4}
+.preview-bars{display:grid;gap:10px;margin-top:10px}
+.preview-bar-line{display:grid;grid-template-columns:78px 1fr 35px;align-items:center;gap:7px;color:#b8c8d9;font-size:10px}
+.preview-bar{height:8px;border-radius:99px;background:#27445a;overflow:hidden}
+.preview-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#28b9e7,#78e4f4)}
+.preview-bar-line:last-child .preview-bar i{background:linear-gradient(90deg,#ff941f,#ffc16d)}
+.preview-bar-line strong{text-align:right;color:#f4f8fb;font-size:10px}
+.preview-card-foot{margin-top:13px;color:#ffbd79;font-size:11px;font-weight:750}
+.preview-disclaimer{margin:13px 2px 0;color:#829bb0;font-size:10px;line-height:1.45}
+@media(max-width:850px){.feature-preview-grid{grid-template-columns:1fr}.preview-card>p{min-height:0}.feature-preview{padding:17px}}
+@media(max-width:520px){.feature-preview-head{align-items:flex-start;flex-direction:column}.preview-label{align-self:flex-start}.preview-card{padding:15px}}
+
 </style>
 </head>
 <body>
@@ -104,6 +144,58 @@
       <p class="footnote">Die Schwellen sind grobe Orientierung, keine Branchenbenchmarks. Verlust- und Lagerquoten beziehen sich hier auf den Netto-Umsatz; die Verlustbeträge selbst werden zum Netto-Einkaufswert erfasst. Die Bewertung hängt auch von Sortiment, Saison, Lieferintervallen und Inventurzeitpunkt ab.</p>
     </section>
   </div>
+
+  <section class="feature-preview" aria-label="Weitere Funktionen von TankstellenErtrag">
+    <div class="feature-preview-head">
+      <div><h2>Was TankstellenErtrag noch kann</h2><p>Ein kleiner Einblick in weitere Möglichkeiten der Plattform.</p></div>
+      <span class="preview-label">Funktionsvorschau</span>
+    </div>
+    <div class="feature-preview-grid">
+      <article class="preview-card">
+        <div class="preview-card-top"><span class="preview-icon" aria-hidden="true">↗</span><span class="preview-kicker">Preissimulator</span></div>
+        <h3>Preise besser einschätzen.</h3>
+        <p>Spielen Sie Verkaufspreise durch und sehen Sie beispielhaft, wie Preisänderungen den möglichen Rohertrag beeinflussen.</p>
+        <div class="preview-visual" aria-hidden="true">
+          <div class="preview-visual-caption"><span>Simulierter Verkaufspreis</span><span>Beispiel</span></div>
+          <div class="preview-price"><strong>2,99 €</strong><span>je Verkaufseinheit</span></div>
+          <div class="preview-track"></div>
+          <div class="preview-scale"><span>2,49 €</span><span>3,49 €</span></div>
+        </div>
+        <div class="preview-card-foot">Preisvarianten vergleichen.</div>
+      </article>
+      <article class="preview-card">
+        <div class="preview-card-top"><span class="preview-icon" aria-hidden="true">☀</span><span class="preview-kicker">Wetter-Einflüsse</span></div>
+        <h3>Wetter im Blick behalten.</h3>
+        <p>Regionale Wetterbedingungen können Frequenz und Nachfrage beeinflussen. Behalten Sie mögliche Zusammenhänge im Blick.</p>
+        <div class="preview-visual" aria-hidden="true">
+          <div class="preview-visual-caption"><span>Regionale Wetterlage</span><span>Beispielansicht</span></div>
+          <div class="preview-weather-row">
+            <div class="preview-weather-day"><b>Heute</b><strong>☀</strong><small>18 °C</small></div>
+            <div class="preview-weather-day"><b>Morgen</b><strong>☁</strong><small>14 °C</small></div>
+            <div class="preview-weather-day"><b>Danach</b><strong>☂</strong><small>11 °C</small></div>
+          </div>
+          <div class="preview-weather-note">Wetterdaten als möglicher Kontext für die Sortimentsplanung.</div>
+        </div>
+        <div class="preview-card-foot">Wetter und Nachfrage einordnen.</div>
+      </article>
+      <article class="preview-card">
+        <div class="preview-card-top"><span class="preview-icon" aria-hidden="true">▥</span><span class="preview-kicker">Ertragsanalyse</span></div>
+        <h3>Potenziale sichtbar machen.</h3>
+        <p>Analysieren Sie Umsatz, Wareneinsatz und Rohertrag, um die wirtschaftliche Entwicklung Ihres Shops besser zu verstehen.</p>
+        <div class="preview-visual" aria-hidden="true">
+          <div class="preview-visual-caption"><span>Shop-Kennzahlen</span><span>Beispielwerte</span></div>
+          <div class="preview-bars">
+            <div class="preview-bar-line"><span>Umsatz</span><div class="preview-bar"><i style="width:100%"></i></div><strong>100</strong></div>
+            <div class="preview-bar-line"><span>Wareneinsatz</span><div class="preview-bar"><i style="width:76%"></i></div><strong>76</strong></div>
+            <div class="preview-bar-line"><span>Rohertrag</span><div class="preview-bar"><i style="width:24%"></i></div><strong>24</strong></div>
+          </div>
+        </div>
+        <div class="preview-card-foot">Zahlen verstehen. Ertrag entwickeln.</div>
+      </article>
+    </div>
+    <p class="preview-disclaimer">Rein illustrative Vorschau. Angezeigte Werte und Wetterdarstellung sind Beispieldaten und werden nicht aus Ihren QuickCheck-Eingaben berechnet.</p>
+  </section>
+
 </main>
 <script>
 (function(){
