@@ -161,7 +161,7 @@
     else if(stockRate>30){diagFocusTitle.textContent='Lagerbestand und Warenrotation prüfen';diagFocusText.textContent='Die Lagerquote liegt über 30 %. Prüfen Sie Bestellmengen, langsam drehende Artikel und Lieferintervalle. Die Quote allein beweist keinen Überbestand.';}
     else{diagFocusTitle.textContent='Entwicklung im Monatsvergleich beobachten';diagFocusText.textContent='Ein einzelner Monat zeigt nur eine Momentaufnahme. Vergleichen Sie Schwund, Abschriften und Lagerbestand über mehrere Monate.';}
   }
-  lossReduction.oninput=()=>updateQuickInsights(num('rev'),num('ek'),num('shrink'),num('writeoff'),num('other'),num('stock'),num('rev')-num('ek'),num('shrink')+num('writeoff')+num('other')));
+  lossReduction.oninput=()=>updateQuickInsights(num('rev'),num('ek'),num('shrink'),num('writeoff'),num('other'),num('stock'),num('rev')-num('ek'),num('shrink')+num('writeoff')+num('other'));
 
   updateQuickInsights(rev,ek,shrink,writeoff,other,stock,gross,loss);
   const vals=[rev,gross,gross-shrink,gross-shrink-writeoff,gross-shrink-writeoff-other,remain];
