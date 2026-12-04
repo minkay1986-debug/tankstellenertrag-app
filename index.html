@@ -1228,12 +1228,38 @@ async function loadStation(session){
     $('authView').classList.add('hidden');
     $('cancelSubscriptionBtn')?.classList.add('hidden');
     status('Anmeldung erfolgreich – Admin-Sicherheit wird geprüft …','ok');
-    const aal=await withTimeout(client.auth.mfa.getAuthenticatorAssuranceLevel(),10000,'Admin-Sicherheitsprüfung antwortet nicht.');
-    if(aal.error){status('Admin-Sicherheitsprüfung fehlgeschlagen: '+aal.error.message,'err');return;}
-    const factors=await withTimeout(client.auth.mfa.listFactors(),10000,'Admin-Faktoren konnten nicht geladen werden.');
-    if(factors.error){status('Admin-Authenticator konnte nicht geprüft werden: '+factors.error.message,'err');return;}
+    let aal,factors;
+    try{
+      aal=await withTimeout(client.auth.mfa.getAuthenticatorAssuranceLevel(),10000,'Admin-Sicherheitsprüfung antwortet nicht.');
+      if(aal.error)throw aal.error;
+      factors=await withTimeout(client.auth.mfa.listFactors(),10000,'Admin-Faktoren konnten nicht geladen werden.');
+      if(factors.error)throw factors.error;
+    }catch(e){
+      $('adminView').classList.add('hidden');
+      $('mfaPanel').classList.remove('hidden');
+      $('mfaSetupContent').style.display='none';
+      $('mfaTitle').textContent='Admin-Sicherheitsprüfung fehlgeschlagen';
+      $('mfaText').textContent='Der bestehende Authenticator wurde nicht verändert.';
+      $('mfaVerify').disabled=true;
+      $('mfaMsg').className='status err mfaMsg';
+      $('mfaMsg').textContent='MFA-Status konnte nicht sicher gelesen werden: '+(e.message||String(e))+'. Bitte später erneut versuchen.';
+      status('Admin-Sicherheitsprüfung fehlgeschlagen.','err');
+      return;
+    }
     const verified=(factors.data?.totp||[]).find(x=>x.status==='verified');
-    if(!verified){await showAdminMfaSetup();return;}
+    if(!verified){
+      // Never silently start a new enrollment for an existing administrator.
+      // A missing verified factor must be diagnosed/recovered explicitly.
+      $('adminView').classList.add('hidden');
+      $('mfaPanel').classList.remove('hidden');
+      $('mfaSetupContent').style.display='none';
+      $('mfaTitle').textContent='Administrator-Authenticator nicht gefunden';
+      $('mfaText').textContent='Für dieses Administratorkonto wurde kein bestätigter Authenticator zurückgegeben. Es wurde kein neuer Faktor angelegt.';
+      $('mfaVerify').disabled=true;
+      $('mfaMsg').className='status err mfaMsg';
+      $('mfaMsg').textContent='Bitte nicht neu koppeln. Prüfe den MFA-Faktor des Administratorkontos in Supabase Auth. Danach erneut anmelden.';
+      return;
+    }
     // Adminoberfläche erst nach nachgewiesenem AAL2 freigeben; kein Fail-open bei unerwartetem Auth-Status.
     if(aal.data.currentLevel!=='aal2'){await showAdminMfaChallenge();return;}
     $('adminView').classList.remove('hidden');loadApplicants();loadCancellationRequests();loadVisitorStats();loadCustomerFeedback();loadSnapshotRecoveryStations();loadAdminAppErrorReports();loadIdeaSuggestions();
@@ -1782,10 +1808,19 @@ async function showAdminMfaSetup(){
   adminMfaFactorId=data.id;$('mfaQr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.totp.qr_code);$('mfaSecret').textContent=data.totp.secret;$('mfaMsg').className='status mfaMsg';$('mfaMsg').textContent='QR-Code scannen und danach den 6-stelligen Code eingeben.';
 }
 async function showAdminMfaChallenge(){
-  $('adminView').classList.add('hidden');$('mfaPanel').classList.remove('hidden');$('mfaTitle').textContent='Admin-Anmeldung bestätigen';$('mfaText').textContent='Gib den aktuellen 6-stelligen Code deiner Authenticator-App ein.';$('mfaSetupContent').style.display='none';$('mfaVerify').textContent='Anmeldung bestätigen';$('mfaCancel').classList.add('hidden');$('mfaCode').value='';$('mfaMsg').className='status mfaMsg';$('mfaMsg').textContent='';const factors=await client.auth.mfa.listFactors();const factor=(factors.data?.totp||[]).find(x=>x.status==='verified');adminMfaFactorId=factor?.id||null;if(!adminMfaFactorId){await showAdminMfaSetup();}
+  $('adminView').classList.add('hidden');$('mfaPanel').classList.remove('hidden');$('mfaTitle').textContent='Admin-Anmeldung bestätigen';$('mfaText').textContent='Gib den aktuellen 6-stelligen Code deiner Authenticator-App ein.';$('mfaSetupContent').style.display='none';$('mfaVerify').textContent='Anmeldung bestätigen';$('mfaCancel').classList.add('hidden');$('mfaCode').value='';$('mfaVerify').disabled=false;$('mfaMsg').className='status mfaMsg';$('mfaMsg').textContent='';
+  try{
+    const factors=await withTimeout(client.auth.mfa.listFactors(),10000,'Authenticator-Faktoren konnten nicht geladen werden.');
+    if(factors.error)throw factors.error;
+    const factor=(factors.data?.totp||[]).find(x=>x.status==='verified');
+    adminMfaFactorId=factor?.id||null;
+    if(!adminMfaFactorId){$('mfaTitle').textContent='Administrator-Authenticator nicht gefunden';$('mfaText').textContent='Es wurde kein bestätigter Authenticator-Faktor gefunden. Es wird keine neue Einrichtung gestartet.';$('mfaSetupContent').style.display='none';$('mfaVerify').disabled=true;$('mfaMsg').className='status err mfaMsg';$('mfaMsg').textContent='Bitte den bestehenden MFA-Faktor in Supabase Auth prüfen. Keine Faktoren löschen oder neu koppeln.';return;}
+  }catch(e){
+    adminMfaFactorId=null;$('mfaVerify').disabled=true;$('mfaTitle').textContent='Authenticator konnte nicht geprüft werden';$('mfaText').textContent='Der bestehende Authenticator wurde nicht verändert.';$('mfaMsg').className='status err mfaMsg';$('mfaMsg').textContent='Faktorstatus konnte nicht geladen werden: '+(e.message||String(e))+'. Bitte später erneut versuchen.';
+  }
 }
 async function verifyAdminMfa(){
-  const code=$('mfaCode').value.replace(/\D/g,'');if(code.length!==6){$('mfaMsg').className='status err mfaMsg';$('mfaMsg').textContent='Bitte den 6-stelligen Code eingeben.';return;}$('mfaVerify').disabled=true;$('mfaMsg').className='status mfaMsg';$('mfaMsg').textContent='Code wird geprüft …';
+  const code=$('mfaCode').value.replace(/\D/g,'');if(!adminMfaFactorId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(adminMfaFactorId)){$('mfaMsg').className='status err mfaMsg';$('mfaMsg').textContent='Ungültige oder fehlende Authenticator-Faktor-ID. Es wurde keine MFA-Anfrage gesendet. Bitte Faktorstatus prüfen.';return;}if(code.length!==6){$('mfaMsg').className='status err mfaMsg';$('mfaMsg').textContent='Bitte den 6-stelligen Code eingeben.';return;}$('mfaVerify').disabled=true;$('mfaMsg').className='status mfaMsg';$('mfaMsg').textContent='Code wird geprüft …';
   try{const challenge=await client.auth.mfa.challenge({factorId:adminMfaFactorId});if(challenge.error)throw challenge.error;const verify=await client.auth.mfa.verify({factorId:adminMfaFactorId,challengeId:challenge.data.id,code});if(verify.error)throw verify.error;$('mfaPanel').classList.add('hidden');$('mfaCode').value='';$('mfaVerify').disabled=false;const {data:sessionData}=await client.auth.getSession();if(sessionData.session)await loadStation(sessionData.session);}catch(e){$('mfaMsg').className='status err mfaMsg';$('mfaMsg').textContent=e.message||String(e);$('mfaVerify').disabled=false;}
 }
 $('mfaVerify').onclick=verifyAdminMfa;
