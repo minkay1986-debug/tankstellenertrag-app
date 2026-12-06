@@ -319,7 +319,7 @@ jobs:
           if (operational.includes('nicht Teil von TankstellenErtrag')) throw new Error('Operational question incorrectly blocked');
           assertEvidenceFrame(operational, 'DATENBEFUND', 'Wareneinsatz');
           const marginRanking = await ask('Welche Warengruppe hat die niedrigste Marge?');
-          if (!marginRanking.includes('Getränke') || !marginRanking.includes('Marge 38')) {
+          if (!marginRanking.includes('Getränke') || !marginRanking.includes('Marge 31,2 %')) {
             throw new Error('Margin ranking did not use the synthetic station data: ' + marginRanking);
           }
           assertEvidenceFrame(marginRanking, 'DATENBEFUND', 'Margenranking');
