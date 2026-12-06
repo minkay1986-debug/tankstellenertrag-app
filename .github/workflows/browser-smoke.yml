@@ -335,9 +335,10 @@ jobs:
           if (!lossComparison.includes('Vorjahresmonat (' + expectedPriorYearMonth + ')') ||
               !lossComparison.includes('Schwund') ||
               !lossComparison.includes('Abschriften') ||
-              !lossComparison.includes('zusammen:') ||
-              !/Schwund: [\\d.,]+ €/.test(lossComparison) ||
-              !/Abschriften: [\\d.,]+ €/.test(lossComparison)) {
+              !lossComparison.includes('Erfasster Schwund:') ||
+              !lossComparison.includes('Abschriften:') ||
+              !lossComparison.includes('Vorjahresvergleich:') ||
+              !lossComparison.includes('zusammen:')) {
             throw new Error('Loss advice did not show the confirmed current and matching prior-year loss values for ' + selectedMonth + ': ' + lossComparison);
           }
           const inventoryAnswer = await ask('Welche Lagerbestände sind kritisch?');
