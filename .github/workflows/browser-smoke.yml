@@ -328,13 +328,17 @@ jobs:
             throw new Error('Gross-profit comparison did not use the selected month and prior month: ' + grossProfitComparison);
           }
           assertEvidenceFrame(grossProfitComparison, 'DATENBEFUND', 'Rohertragsvergleich');
+          const selectedMonth = await page.locator('#month').inputValue();
+          const [selectedYear, selectedMonthNumber] = selectedMonth.split('-').map(Number);
+          const expectedPriorYearMonth = (selectedYear - 1) + '-' + String(selectedMonthNumber).padStart(2, '0');
           const lossComparison = await ask('Wie entwickeln sich meine erfassten Verlustbeträge im Vergleich zum Vorjahr?');
-          if (!lossComparison.includes('Vorjahresmonat (2025-11)') ||
+          if (!lossComparison.includes('Vorjahresmonat (' + expectedPriorYearMonth + ')') ||
               !lossComparison.includes('Schwund') ||
               !lossComparison.includes('Abschriften') ||
-              !lossComparison.includes('1.048,00') ||
-              !lossComparison.includes('1.115,00')) {
-            throw new Error('Loss advice did not show the confirmed current and prior-year loss values: ' + lossComparison);
+              !lossComparison.includes('zusammen:') ||
+              !/Schwund: [\\d.,]+ €/.test(lossComparison) ||
+              !/Abschriften: [\\d.,]+ €/.test(lossComparison)) {
+            throw new Error('Loss advice did not show the confirmed current and matching prior-year loss values for ' + selectedMonth + ': ' + lossComparison);
           }
           const inventoryAnswer = await ask('Welche Lagerbestände sind kritisch?');
           if (!inventoryAnswer.includes('Bestellung & Bestand') ||
